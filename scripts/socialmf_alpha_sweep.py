@@ -1,4 +1,4 @@
-﻿"""任务二：SocialMF的alpha扫描（修正方向前）。"""
+﻿"""任务二：SocialMF的alpha扫描（修正方向后）。"""
 import json
 import os
 import sys
@@ -53,7 +53,7 @@ for alpha in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]:
     print(row)
 
 lines = [
-    "# SocialMF的alpha扫描（修正方向前）",
+    "# SocialMF的alpha扫描（修正方向后）",
     "",
     "时间：2026-12-24；命令：python scripts/socialmf_alpha_sweep.py",
     "划分：每用户留出20%交互作测试集，种子42；训练40轮，只改变alpha。",
@@ -64,8 +64,9 @@ lines = [
     f"| {r['alpha']} | {r['p@10']} | {r['r@10']} | {r['cold_p@10']} | {r['cold_users']} | {r['sec']} |"
     for r in rows
 ]
-with open(os.path.join(ROOT, "reports", "socialmf_alpha_before.md"), "w", encoding="utf-8") as f:
+with open(os.path.join(ROOT, "reports", "socialmf_alpha_after.md"), "w", encoding="utf-8") as f:
     f.write("\n".join(lines) + "\n")
-with open(os.path.join(ROOT, "reports", "socialmf_alpha_before.json"), "w", encoding="utf-8") as f:
+with open(os.path.join(ROOT, "reports", "socialmf_alpha_after.json"), "w", encoding="utf-8") as f:
     json.dump(rows, f, ensure_ascii=False, indent=2)
-print("结果已保存到reports/socialmf_alpha_before.md和.json")
+print("结果已保存到reports/socialmf_alpha_after.md和.json")
+
