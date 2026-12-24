@@ -76,7 +76,8 @@ def recommend(user_id: str, k: int = 10):
     i = int(user_id[1:]) - 1
     S = ENGINE["rec"].score(R)
     # 过滤掉该用户已经交互过的内容, 只保留未读候选
-    cand = [j for j in np.argsort(S[i])[::-1] if R[i, j] > 0][:k]
+    cand = [j for j in np.argsort(S[i])[::-1] if R[i, j] == 0][:k]
+    #79行R[i, j] > 0改为R[i, j] == 0
     items = {it["item_id"]: it for it in DATA["items"]}
     out = []
     for j in cand:
