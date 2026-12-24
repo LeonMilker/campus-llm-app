@@ -93,7 +93,7 @@ class SocialMF:
                 # 社交正则: 让关系紧密的用户向量彼此靠近
                 if D[i] > 0:
                     diff = (W[i][:, None] * (self.P_[i] - self.P_)).sum(axis=0)
-                    self.P_[i] += self.lr * self.alpha * diff
+                    self.P_[i] -= self.lr * self.alpha * diff
         return self
 
     def score(self, R):
