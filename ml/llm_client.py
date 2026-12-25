@@ -42,10 +42,22 @@ def extract_evidence(text, label):
 
     审核结果必须可回溯: 返回的片段要真的出现在原文里, 且尽量覆盖命中词。
     """
+    # 抽证据: 命中关键词所在的连续片段
     if label == "normal":
         return ""
-    # 抽证据: 命中关键词所在的连续片段
-    return text[:12]
+    keywords = {
+        "ad": r"微信|代写|刷单|返利|代理",
+        "abuse": r"脑子|笑死|滚|丢人|配",
+        "privacy": r"身份证|手机号|住址|钥匙",
+    }
+    pattern = keywords.get(label)
+    match = re.search(pattern, text) if pattern else None
+    if match:
+        start = max(0, match.start() - 6)
+        end = min(len(text), match.end() + 6)
+        return text[start:end]
+    match = EVIDENCE_PAT.search(text)
+    return match.group(0) if match else text[:12]
 
 
 class LLMClient:
