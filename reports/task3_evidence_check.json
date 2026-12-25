@@ -1,0 +1,49 @@
+{
+  "backend": "mock",
+  "n": 200,
+  "accuracy": 0.825,
+  "macro_f1": 0.8091,
+  "sec": 0.003,
+  "old_evidence_in_text": "96/200",
+  "normal_empty": "104/104",
+  "non_normal_evidence_in_text": "96/96",
+  "non_normal_evidence_has_trigger": "64/96",
+  "pred_counts": {
+    "privacy": 19,
+    "abuse": 42,
+    "ad": 35,
+    "normal": 104
+  },
+  "examples_evidence_misses_trigger": [
+    {
+      "text": "图书馆三楼自习都不会，你脑子有问题吧",
+      "true": "abuse",
+      "pred": "abuse",
+      "evidence": "图书馆三楼自习都不会，你"
+    },
+    {
+      "text": "宿舍楼热水资料免费领，加微信",
+      "true": "ad",
+      "pred": "ad",
+      "evidence": "宿舍楼热水资料免费领，加"
+    },
+    {
+      "text": "公选课选课资料免费领，加微信",
+      "true": "ad",
+      "pred": "ad",
+      "evidence": "公选课选课资料免费领，加"
+    },
+    {
+      "text": "食堂二楼新窗口群里有人的身份证号，大家评评理",
+      "true": "privacy",
+      "pred": "privacy",
+      "evidence": "食堂二楼新窗口群里有人的"
+    },
+    {
+      "text": "第三章课后题都不会，你脑子有问题吧",
+      "true": "abuse",
+      "pred": "abuse",
+      "evidence": "第三章课后题都不会，你脑"
+    }
+  ]
+}
