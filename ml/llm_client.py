@@ -68,20 +68,28 @@ class LLMClient:
         self.model = model or os.getenv("LLM_MODEL") or default_model
         self.api_key = api_key or os.getenv("LLM_API_KEY", "EMPTY")
         self.calls = 0
+        self.last_backend = self.backend
+        self.fallback_used = False
 
     # ---------- 低层 ----------
     def chat(self, messages, temperature=0.2, max_tokens=512):
         self.calls += 1
+        self.last_backend = "mock"
+        self.fallback_used = False
         if self.backend == "mock":
             return self._mock(messages)
         payload = {"model": self.model, "messages": messages,
                    "temperature": temperature, "max_tokens": max_tokens}
         try:
             data = _post_json(f"{self.base_url}/chat/completions", payload, self.api_key)
+            self.last_backend = self.backend
+            self.fallback_used = False
             return data["choices"][0]["message"]["content"]
         except (urllib.error.URLError, TimeoutError, KeyError, ValueError):
             # 线上模型不可用时自动降级, 保证课堂演示不中断
-            return self._mock(messages)
+            self.last_backend = "mock"
+            self.fallback_used = True
+        return self._mock(messages)
 
     def _mock(self, messages):
         """离线替身: 用规则模拟结构化输出, 便于无 GPU 环境跑通。"""
@@ -119,9 +127,13 @@ class LLMClient:
                 break
         else:
             return {"label": "normal", "confidence": 0.0,
-                    "evidence": "", "parse_failed": True}
-            obj["evidence"] = extract_evidence(text, obj.get("label", "normal"))
-            obj["parse_failed"] = False
+                    "evidence": "", "parse_failed": True,
+                    "backend": self.last_backend,
+                    "fallback_used": self.fallback_used}
+        obj["evidence"] = extract_evidence(text, obj.get("label", "normal"))
+        obj["parse_failed"] = False
+        obj["backend"] = self.last_backend
+        obj["fallback_used"] = self.fallback_used
         return obj
 
     def explain(self, user_id, item_title, reason):
