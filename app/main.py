@@ -37,6 +37,7 @@ ENGINE = {"rec": None, "llm": llm_client.LLMClient(), "cache": {}, "audit": []}
 def _warm():
     t0 = time.time()
     ENGINE["rec"] = RC.ItemKNN(topk=30).fit(R)
+    ENGINE["scores"] = ENGINE["rec"].score(R)
     ENGINE["warm_sec"] = round(time.time() - t0, 2)
 
 
@@ -74,14 +75,20 @@ def recommend(user_id: str, k: int = 10):
     if ck in ENGINE["cache"]:
         return JSONResponse(ENGINE["cache"][ck])
     i = int(user_id[1:]) - 1
-    S = ENGINE["rec"].score(R)
+    S = ENGINE.get("scores")
+    if S is None:
+        S = ENGINE["scores"] = ENGINE["rec"].score(R)
     # 过滤掉该用户已经交互过的内容, 只保留未读候选
-    cand = [j for j in np.argsort(S[i])[::-1] if R[i, j] > 0][:k]
+    cand = [j for j in np.argsort(S[i])[::-1] if R[i, j] == 0][:k]
+    #79行R[i, j] > 0改为R[i, j] == 0
     items = {it["item_id"]: it for it in DATA["items"]}
+    seen = [DATA["items"][j]["category"] for j in range(N_I) if R[i, j] > 0]
     out = []
     for j in cand:
         it = items[f"i{j + 1:04d}"]
-        reason = f"与你关注方向相近的《{it['category']}》内容"
+        n_seen = seen.count(it["category"])
+        reason = reason = (f"{it['category']}类内容（你互动过{n_seen}条）"
+          if n_seen else f"{it['category']}类内容")
         out.append({"item_id": it["item_id"], "title": it["title"],
                     "category": it["category"], "score": round(float(S[i, j]), 4),
                     "reason": ENGINE["llm"].explain(user_id, it["title"], reason)})

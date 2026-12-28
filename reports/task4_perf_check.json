@@ -1,0 +1,15 @@
+{
+  "users": 50,
+  "cold_no_cache": {
+    "mean_ms": 0.093,
+    "p50_ms": 0.091,
+    "p95_ms": 0.15,
+    "max_ms": 0.266
+  },
+  "warm_cache_hit": {
+    "mean_ms": 0.033,
+    "p50_ms": 0.035,
+    "p95_ms": 0.036,
+    "max_ms": 0.039
+  }
+}
