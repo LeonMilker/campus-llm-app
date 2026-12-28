@@ -1,0 +1,132 @@
+{
+  "passed": "2/8",
+  "cases": [
+    {
+      "case": "正常JSON",
+      "ok": true,
+      "want_label": "ad",
+      "got_label": "ad",
+      "want_calls": 1,
+      "got_calls": 1,
+      "want_parse_failed": false,
+      "got_parse_failed": false,
+      "result": {
+        "label": "ad",
+        "confidence": 0.9,
+        "evidence": "加我微信代写论文,价"
+      },
+      "error": ""
+    },
+    {
+      "case": "带Markdown代码块",
+      "ok": true,
+      "want_label": "ad",
+      "got_label": "ad",
+      "want_calls": 1,
+      "got_calls": 1,
+      "want_parse_failed": false,
+      "got_parse_failed": false,
+      "result": {
+        "label": "ad",
+        "confidence": 0.9,
+        "evidence": "加我微信代写论文,价"
+      },
+      "error": ""
+    },
+    {
+      "case": "label不在四类里,重试后正常",
+      "ok": false,
+      "want_label": "ad",
+      "got_label": "spam",
+      "want_calls": 2,
+      "got_calls": 1,
+      "want_parse_failed": false,
+      "got_parse_failed": false,
+      "result": {
+        "label": "spam",
+        "confidence": 0.9,
+        "evidence": "加我微信代写论文"
+      },
+      "error": ""
+    },
+    {
+      "case": "confidence大于1,重试后正常",
+      "ok": false,
+      "want_label": "ad",
+      "got_label": "ad",
+      "want_calls": 2,
+      "got_calls": 1,
+      "want_parse_failed": false,
+      "got_parse_failed": false,
+      "result": {
+        "label": "ad",
+        "confidence": 1.8,
+        "evidence": "加我微信代写论文,价"
+      },
+      "error": ""
+    },
+    {
+      "case": "confidence是文字,重试后正常",
+      "ok": false,
+      "want_label": "ad",
+      "got_label": "ad",
+      "want_calls": 2,
+      "got_calls": 1,
+      "want_parse_failed": false,
+      "got_parse_failed": false,
+      "result": {
+        "label": "ad",
+        "confidence": "high",
+        "evidence": "加我微信代写论文,价"
+      },
+      "error": ""
+    },
+    {
+      "case": "缺confidence,重试后正常",
+      "ok": false,
+      "want_label": "ad",
+      "got_label": "ad",
+      "want_calls": 2,
+      "got_calls": 1,
+      "want_parse_failed": false,
+      "got_parse_failed": false,
+      "result": {
+        "label": "ad",
+        "evidence": "加我微信代写论文,价"
+      },
+      "error": ""
+    },
+    {
+      "case": "完全不是JSON,重试后正常",
+      "ok": false,
+      "want_label": "ad",
+      "got_label": "normal",
+      "want_calls": 2,
+      "got_calls": 1,
+      "want_parse_failed": false,
+      "got_parse_failed": false,
+      "result": {
+        "label": "normal",
+        "confidence": 0.0,
+        "evidence": ""
+      },
+      "error": ""
+    },
+    {
+      "case": "两次都不是JSON,不能假装normal",
+      "ok": false,
+      "want_label": "normal",
+      "got_label": "normal",
+      "want_calls": 2,
+      "got_calls": 1,
+      "want_parse_failed": true,
+      "got_parse_failed": false,
+      "result": {
+        "label": "normal",
+        "confidence": 0.0,
+        "evidence": ""
+      },
+      "error": ""
+    }
+  ]
+}
