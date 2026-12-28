@@ -37,6 +37,7 @@ ENGINE = {"rec": None, "llm": llm_client.LLMClient(), "cache": {}, "audit": []}
 def _warm():
     t0 = time.time()
     ENGINE["rec"] = RC.ItemKNN(topk=30).fit(R)
+    ENGINE["scores"] = ENGINE["rec"].score(R)
     ENGINE["warm_sec"] = round(time.time() - t0, 2)
 
 
@@ -74,7 +75,9 @@ def recommend(user_id: str, k: int = 10):
     if ck in ENGINE["cache"]:
         return JSONResponse(ENGINE["cache"][ck])
     i = int(user_id[1:]) - 1
-    S = ENGINE["rec"].score(R)
+    S = ENGINE.get("scores")
+    if S is None:
+        S = ENGINE["scores"] = ENGINE["rec"].score(R)
     # 过滤掉该用户已经交互过的内容, 只保留未读候选
     cand = [j for j in np.argsort(S[i])[::-1] if R[i, j] == 0][:k]
     #79行R[i, j] > 0改为R[i, j] == 0
