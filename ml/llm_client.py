@@ -42,10 +42,22 @@ def extract_evidence(text, label):
 
     审核结果必须可回溯: 返回的片段要真的出现在原文里, 且尽量覆盖命中词。
     """
+    # 抽证据: 命中关键词所在的连续片段
     if label == "normal":
         return ""
-    # 抽证据: 命中关键词所在的连续片段
-    return text[:12]
+    keywords = {
+        "ad": r"微信|代写|刷单|返利|代理",
+        "abuse": r"脑子|笑死|滚|丢人|配",
+        "privacy": r"身份证|手机号|住址|钥匙",
+    }
+    pattern = keywords.get(label)
+    match = re.search(pattern, text) if pattern else None
+    if match:
+        start = max(0, match.start() - 6)
+        end = min(len(text), match.end() + 6)
+        return text[start:end]
+    match = EVIDENCE_PAT.search(text)
+    return match.group(0) if match else text[:12]
 
 
 class LLMClient:
@@ -56,20 +68,28 @@ class LLMClient:
         self.model = model or os.getenv("LLM_MODEL") or default_model
         self.api_key = api_key or os.getenv("LLM_API_KEY", "EMPTY")
         self.calls = 0
+        self.last_backend = self.backend
+        self.fallback_used = False
 
     # ---------- 低层 ----------
     def chat(self, messages, temperature=0.2, max_tokens=512):
         self.calls += 1
+        self.last_backend = "mock"
+        self.fallback_used = False
         if self.backend == "mock":
             return self._mock(messages)
         payload = {"model": self.model, "messages": messages,
                    "temperature": temperature, "max_tokens": max_tokens}
         try:
             data = _post_json(f"{self.base_url}/chat/completions", payload, self.api_key)
+            self.last_backend = self.backend
+            self.fallback_used = False
             return data["choices"][0]["message"]["content"]
         except (urllib.error.URLError, TimeoutError, KeyError, ValueError):
             # 线上模型不可用时自动降级, 保证课堂演示不中断
-            return self._mock(messages)
+            self.last_backend = "mock"
+            self.fallback_used = True
+        return self._mock(messages)
 
     def _mock(self, messages):
         """离线替身: 用规则模拟结构化输出, 便于无 GPU 环境跑通。"""
@@ -86,19 +106,34 @@ class LLMClient:
                            if EVIDENCE_PAT.search(text) else text[:8]})
 
     # ---------- 业务方法 ----------
-    def moderate(self, text):
+    def moderate(self, text, max_retries=1):
         """输出严格 JSON: label / confidence / evidence。"""
-        raw = self.chat([
-            {"role": "system", "content": "你是校园社群内容审核员, 只输出 JSON, "
-                                          "字段为 label(normal/ad/abuse/privacy), "
-                                          "confidence(0-1), evidence(原文片段)。"},
-            {"role": "user", "content": text},
-        ])
-        try:
-            obj = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
-        except (ValueError, json.JSONDecodeError):
-            obj = {"label": "normal", "confidence": 0.0, "evidence": ""}
+        for attempt in range(max_retries + 1):
+            raw = self.chat([
+                {"role": "system", "content": "你是校园社群内容审核员, 只输出 JSON, "
+                                              "字段为 label(normal/ad/abuse/privacy), "
+                                              "confidence(0-1), evidence(原文片段)。"},
+                {"role": "user", "content": text},
+            ])
+            try:
+                obj = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
+            except (ValueError, json.JSONDecodeError):
+                continue
+            confidence = obj.get("confidence")
+            if obj.get("label") in ("normal", "ad", "abuse", "privacy") \
+                    and isinstance(confidence, (int, float)) \
+                    and not isinstance(confidence, bool) \
+                    and 0 <= confidence <= 1:
+                break
+        else:
+            return {"label": "normal", "confidence": 0.0,
+                    "evidence": "", "parse_failed": True,
+                    "backend": self.last_backend,
+                    "fallback_used": self.fallback_used}
         obj["evidence"] = extract_evidence(text, obj.get("label", "normal"))
+        obj["parse_failed"] = False
+        obj["backend"] = self.last_backend
+        obj["fallback_used"] = self.fallback_used
         return obj
 
     def explain(self, user_id, item_title, reason):

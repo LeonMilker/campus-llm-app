@@ -1,0 +1,29 @@
+{
+  "passed": "2/2",
+  "cases": [
+    {
+      "case": "直接使用mock",
+      "result": {
+        "label": "ad",
+        "confidence": 0.62,
+        "evidence": "加我微信代写论文,价",
+        "parse_failed": false,
+        "backend": "mock",
+        "fallback_used": false
+      },
+      "ok": true
+    },
+    {
+      "case": "API连不上,降级到mock",
+      "result": {
+        "label": "ad",
+        "confidence": 0.62,
+        "evidence": "加我微信代写论文,价",
+        "parse_failed": false,
+        "backend": "mock",
+        "fallback_used": true
+      },
+      "ok": true
+    }
+  ]
+}

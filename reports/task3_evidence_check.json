@@ -1,0 +1,18 @@
+{
+  "backend": "mock",
+  "n": 200,
+  "accuracy": 0.825,
+  "macro_f1": 0.8091,
+  "sec": 0.003,
+  "old_evidence_in_text": "96/200",
+  "normal_empty": "104/104",
+  "non_normal_evidence_in_text": "96/96",
+  "non_normal_evidence_has_trigger": "96/96",
+  "pred_counts": {
+    "privacy": 19,
+    "abuse": 42,
+    "ad": 35,
+    "normal": 104
+  },
+  "examples_evidence_misses_trigger": []
+}
