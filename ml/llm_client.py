@@ -98,19 +98,30 @@ class LLMClient:
                            if EVIDENCE_PAT.search(text) else text[:8]})
 
     # ---------- 业务方法 ----------
-    def moderate(self, text):
+    def moderate(self, text, max_retries=1):
         """输出严格 JSON: label / confidence / evidence。"""
-        raw = self.chat([
-            {"role": "system", "content": "你是校园社群内容审核员, 只输出 JSON, "
-                                          "字段为 label(normal/ad/abuse/privacy), "
-                                          "confidence(0-1), evidence(原文片段)。"},
-            {"role": "user", "content": text},
-        ])
-        try:
-            obj = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
-        except (ValueError, json.JSONDecodeError):
-            obj = {"label": "normal", "confidence": 0.0, "evidence": ""}
-        obj["evidence"] = extract_evidence(text, obj.get("label", "normal"))
+        for attempt in range(max_retries + 1):
+            raw = self.chat([
+                {"role": "system", "content": "你是校园社群内容审核员, 只输出 JSON, "
+                                              "字段为 label(normal/ad/abuse/privacy), "
+                                              "confidence(0-1), evidence(原文片段)。"},
+                {"role": "user", "content": text},
+            ])
+            try:
+                obj = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
+            except (ValueError, json.JSONDecodeError):
+                continue
+            confidence = obj.get("confidence")
+            if obj.get("label") in ("normal", "ad", "abuse", "privacy") \
+                    and isinstance(confidence, (int, float)) \
+                    and not isinstance(confidence, bool) \
+                    and 0 <= confidence <= 1:
+                break
+        else:
+            return {"label": "normal", "confidence": 0.0,
+                    "evidence": "", "parse_failed": True}
+            obj["evidence"] = extract_evidence(text, obj.get("label", "normal"))
+            obj["parse_failed"] = False
         return obj
 
     def explain(self, user_id, item_title, reason):
